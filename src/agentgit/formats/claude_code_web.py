@@ -178,16 +178,19 @@ def get_access_token_from_keychain() -> str | None:
 
 
 def get_org_uuid_from_config() -> str | None:
-    """Get organization UUID from ~/.claude.json."""
-    config_path = Path.home() / ".claude.json"
-    if not config_path.exists():
-        return None
-    try:
-        with open(config_path) as f:
-            config = json.load(f)
-        return config.get("oauthAccount", {}).get("organizationUuid")
-    except (json.JSONDecodeError, OSError):
-        return None
+    """Get organization UUID from ~/.claude/.claude.json, else ~/.claude.json.
+
+    Claude Code uses the first when CLAUDE_CONFIG_DIR is set to ~/.claude.
+    """
+    for folder in (Path.home() / ".claude", Path.home()):
+        try:
+            with open(folder / ".claude.json") as f:
+                config = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            continue
+        if uuid := config.get("oauthAccount", {}).get("organizationUuid"):
+            return uuid
+    return None
 
 
 def resolve_credentials(

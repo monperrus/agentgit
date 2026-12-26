@@ -427,6 +427,16 @@ class TestGetOrgUuidFromConfig:
         result = get_org_uuid_from_config()
         assert result == "org-123"
 
+    def test_prefers_the_file_inside_the_config_dir(self, tmp_path, monkeypatch):
+        """Should read ~/.claude/.claude.json when ~/.claude.json is not JSON."""
+        config = {"oauthAccount": {"organizationUuid": "org-in"}}
+        (tmp_path / ".claude").mkdir()
+        (tmp_path / ".claude" / ".claude.json").write_text(json.dumps(config))
+        (tmp_path / ".claude.json").write_text("DO NOT USE THIS FILE")
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+        assert get_org_uuid_from_config() == "org-in"
+
     def test_returns_none_when_file_missing(self, tmp_path, monkeypatch):
         """Should return None when config file doesn't exist."""
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
